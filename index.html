@@ -291,8 +291,8 @@ footer a:hover{color:#fff}
     <span class="eyebrow reveal">La preuve en chiffres</span>
     <p class="sec-sub reveal" style="margin-top:1rem">Un produit en ligne avec de vrais usages, et une activité de construction soutenue.</p>
     <div class="stats" style="margin-top:clamp(28px,4vw,44px)">
-      <div class="stat reveal"><div class="n"><span class="count" data-to="346" data-dec="0">346</span></div><div class="l">utilisateurs actifs</div><span class="src">VérifierMonDevis</span></div>
-      <div class="stat reveal"><div class="n"><span class="count" data-to="10.4" data-dec="1">10,4</span> <em>M€</em></div><div class="l">de travaux analysés</div><span class="src">VérifierMonDevis</span></div>
+      <div class="stat reveal"><div class="n"><span class="count" data-vmd="utilisateurs" data-to="346" data-dec="0">346</span></div><div class="l">utilisateurs actifs</div><span class="src">VérifierMonDevis</span></div>
+      <div class="stat reveal"><div class="n"><span class="count" data-vmd="montant" data-to="10.4" data-dec="1">10,4</span> <em>M€</em></div><div class="l">de travaux analysés</div><span class="src">VérifierMonDevis</span></div>
       <div class="stat reveal"><div class="n"><span class="count" data-to="1800" data-dec="0">1800</span><em>+</em></div><div class="l">contributions en ~8 mois</div><span class="src">GitHub</span></div>
     </div>
   </div>
@@ -328,9 +328,9 @@ footer a:hover{color:#fff}
             <div class="row"><dt>Construit</dt><dd>Conception de bout en bout, base de prix maison (INSEE / CAPEB, régionalisée, auto-améliorée), acquisition SEO. Projet cofondé.</dd></div>
           </dl>
           <div class="figs">
-            <div class="f"><div class="n">346</div><div class="l">utilisateurs</div></div>
-            <div class="f"><div class="n">595</div><div class="l">devis déposés</div></div>
-            <div class="f"><div class="n">10,4 M€</div><div class="l">de travaux analysés</div></div>
+            <div class="f"><div class="n" data-vmd="utilisateurs">346</div><div class="l">utilisateurs</div></div>
+            <div class="f"><div class="n" data-vmd="devis">595</div><div class="l">devis déposés</div></div>
+            <div class="f"><div class="n" data-vmd="montant" data-suffixe=" M€">10,4 M€</div><div class="l">de travaux analysés</div></div>
           </div>
           <div class="chips"><span class="chip">Next.js</span><span class="chip">Supabase</span><span class="chip">LLM · Gemini / Claude</span><span class="chip">Vercel</span></div>
           <a class="visit" href="https://verifiermondevis.fr" target="_blank" rel="noopener">Voir le site ↗</a>
@@ -467,9 +467,25 @@ footer a:hover{color:#fff}
   });
   var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion:reduce)').matches;
 
+  // Chiffres VérifierMonDevis relus en direct (mis à jour chaque lundi par le
+  // site) ; en cas d'échec, les valeurs écrites dans la page restent.
+  try{
+    fetch('https://www.verifiermondevis.fr/api/chiffres-publics',{cache:'no-cache'}).then(function(r){return r.ok?r.json():null}).then(function(d){
+      if(!d)return;
+      var v={devis:d.devisAnalyses,utilisateurs:d.utilisateurs,montant:d.montantAnalyseEuros?Math.round(d.montantAnalyseEuros/1e5)/10:null};
+      document.querySelectorAll('[data-vmd]').forEach(function(el){
+        var x=v[el.getAttribute('data-vmd')];if(typeof x!=='number'||!(x>0))return;
+        var dec=x%1?1:0,txt=x.toFixed(dec).replace('.',',');
+        if(el.classList.contains('count')){el.setAttribute('data-to',String(x));el.setAttribute('data-dec',String(dec));if(el.dataset.anime)runCount(el);else el.textContent=txt}
+        else el.textContent=txt+(el.getAttribute('data-suffixe')||'');
+      });
+    }).catch(function(){});
+  }catch(e){}
+
   // count-up
   function fmt(v,dec){var s=v.toFixed(dec);return dec>0?s.replace('.',','):s}
   function runCount(el){
+    el.dataset.anime='1';
     var to=parseFloat(el.getAttribute('data-to')),dec=parseInt(el.getAttribute('data-dec')||'0',10);
     if(reduce||isNaN(to)){el.textContent=fmt(to,dec);return}
     var dur=1300,start=null;
